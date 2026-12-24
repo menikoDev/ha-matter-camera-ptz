@@ -1,4 +1,19 @@
-# Matter Camera PTZ for Home Assistant
+# Matter Camera PTZ for Home Assistant (fork)
+
+> **This is a fork** of [Prezi87/ha-matter-camera-ptz](https://github.com/Prezi87/ha-matter-camera-ptz) by
+> [@Prezi87](https://github.com/Prezi87), based on v0.3.1. The integration is the
+> original author's work; this copy is maintained separately by
+> [@menikoDev](https://github.com/menikoDev) and is not an official version.
+> For the original project, its releases and its wiki, use the link above.
+
+### Changes in this fork
+
+- Card messages are in English instead of Polish.
+- Privacy state is read every 15 seconds instead of 5, to put less load on the
+  Matter Server. A change made with the `Privacy mode` switch still shows at once.
+- The links in the integration point to this repository.
+
+"Tested" below refers to tests by the original author, not to tests of this fork.
 
 **Local Matter 1.5 camera video, PTZ and privacy controls for Home Assistant.**
 
@@ -24,7 +39,7 @@ the behavior is documented in [issue #3](https://github.com/Prezi87/ha-matter-ca
 
 ## Documentation
 
-The [GitHub Wiki](https://github.com/Prezi87/ha-matter-camera-ptz/wiki) is the long-form guide to installation, dashboard setup, privacy, offline networking and troubleshooting. Version-controlled Wiki source pages are maintained in [docs/wiki](docs/wiki).
+The [original project wiki](https://github.com/Prezi87/ha-matter-camera-ptz/wiki) is the long-form guide to installation, dashboard setup, privacy, offline networking and troubleshooting. A copy of its pages is in [docs/wiki](docs/wiki).
 
 ## Requirements
 
@@ -43,8 +58,9 @@ The [GitHub Wiki](https://github.com/Prezi87/ha-matter-camera-ptz/wiki) is the l
 ## Install through HACS (custom repository)
 
 1. Open **HACS → Custom repositories**.
-2. Add `https://github.com/Prezi87/ha-matter-camera-ptz`, category **Integration**.
-3. Download the latest `v0.3.1` release of **Matter Camera PTZ** and restart Home Assistant.
+2. Add `https://github.com/menikoDev/ha-matter-camera-ptz`, category **Integration**.
+3. Download **Matter Camera PTZ** and restart Home Assistant. This fork has no releases,
+   so HACS installs the `main` branch and shows a commit instead of a version number.
 4. Open **Settings → Devices & services → Add integration → Matter Camera PTZ**.
 5. Provide Matter Server WebSocket URL. For HA and Matter Server using Docker
    **host networking on the same host**, use `ws://127.0.0.1:5580/ws`.
@@ -254,7 +270,8 @@ Then check `/config/home-assistant.log` for `Matter video timing:`.
 Keep any shared logs redacted.
 
 Report a compatibility issue with camera model, firmware, HA and Matter Server
-versions, feature list and redacted logs: [GitHub Issues](https://github.com/Prezi87/ha-matter-camera-ptz/issues).
+versions, feature list and redacted logs: [issues of this fork](https://github.com/menikoDev/ha-matter-camera-ptz/issues). Please do not report problems
+of this fork to the original author unless they also happen with the original version.
 
 ## Contributing
 
@@ -262,4 +279,5 @@ This is a community-maintained project. Bug reports and compatible-camera
 test results are welcome. CI runs syntax, frontend regression tests,
 HACS repository validation and Hassfest on pull requests.
 
-MIT License. See [LICENSE](LICENSE).
+MIT License, the same as the original project. The original copyright notice is kept in
+[LICENSE](LICENSE).
