@@ -12,8 +12,8 @@ Do not expose Matter Server port 5580 to the public internet.
 ## HACS custom repository
 
 1. Open **HACS → Custom repositories**.
-2. Add `https://github.com/Prezi87/ha-matter-camera-ptz` as an **Integration**.
-3. Install **Matter Camera PTZ v0.3.1**.
+2. Add `https://github.com/menikoDev/ha-matter-camera-ptz` as an **Integration**.
+3. Install **Matter Camera PTZ** (this fork has no releases, HACS shows a commit).
 4. Restart Home Assistant.
 5. Navigate to **Settings → Devices & services → Add integration → Matter Camera PTZ**.
 6. Provide the Matter Server WebSocket URL:
@@ -29,7 +29,7 @@ Before upgrading, back up HA configuration and `custom_components/matter_camera_
 docker exec homeassistant python3 -c 'import json; print(json.load(open("/config/custom_components/matter_camera_ptz/manifest.json"))["version"])'
 ```
 
-Expected: `0.3.1`. Existing Matter fabric, Node ID and commissioning data must be kept; **do not delete Matter Server data or re-pair the camera**.
+Expected: `0.3.1.1`. Existing Matter fabric, Node ID and commissioning data must be kept; **do not delete Matter Server data or re-pair the camera**.
 
 After upgrade, update the dashboard JavaScript resource to `/matter_camera_ptz/matter-camera-ptz-card.js?v=0.3.1` and refresh the browser. Keep just **one** instance of the resource.
 
