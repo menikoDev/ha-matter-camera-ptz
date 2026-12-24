@@ -42,7 +42,7 @@ class MatterPrivacyCoordinator(DataUpdateCoordinator[dict[str, bool]]):
             hass,
             _LOGGER,
             name=f"Matter privacy {entry.entry_id}",
-            update_interval=timedelta(seconds=5),
+            update_interval=timedelta(seconds=15),
         )
         self._entry = entry
         self._write_lock = asyncio.Lock()

@@ -2,16 +2,16 @@
   "domain": "matter_camera_ptz",
   "name": "Matter Camera PTZ",
   "codeowners": [
-    "@Prezi87"
+    "@menikoDev"
   ],
   "config_flow": true,
   "dependencies": [
     "http"
   ],
-  "documentation": "https://github.com/Prezi87/ha-matter-camera-ptz",
+  "documentation": "https://github.com/menikoDev/ha-matter-camera-ptz",
   "integration_type": "device",
   "iot_class": "local_polling",
-  "issue_tracker": "https://github.com/Prezi87/ha-matter-camera-ptz/issues",
+  "issue_tracker": "https://github.com/menikoDev/ha-matter-camera-ptz/issues",
   "requirements": [],
-  "version": "0.3.1"
+  "version": "0.3.1.1"
 }
