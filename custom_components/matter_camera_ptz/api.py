@@ -28,8 +28,9 @@ from .const import (
 
 _LOGGER = logging.getLogger(__name__)
 
-# The camera answers Busy (Matter status 156) while its motor is still moving.
-BUSY_RETRIES = 6
+# The camera answers Busy (Matter status 156) while its motor is still moving,
+# also when another app turns it. Together this waits about 10 seconds.
+BUSY_RETRIES = 14
 BUSY_RETRY_DELAY = 0.7
 # Largest movement collected from presses made while the camera is moving.
 MAX_QUEUED = {"panDelta": 180, "tiltDelta": 40, "zoomDelta": 81}
