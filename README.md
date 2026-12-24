@@ -11,6 +11,9 @@
 - Card messages are in English instead of Polish.
 - Privacy state is read every 15 seconds instead of 5, to put less load on the
   Matter Server. A change made with the `Privacy mode` switch still shows at once.
+- Quick presses of the pan, tilt and zoom buttons are added up and sent as one
+  movement. If the camera answers Busy, the command is sent again instead of
+  showing an error.
 - The links in the integration point to this repository.
 
 "Tested" below refers to tests by the original author, not to tests of this fork.
