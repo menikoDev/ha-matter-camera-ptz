@@ -21,6 +21,16 @@ from .const import DIRECTION_ARGUMENT, PTZ_CLUSTER_ID, PTZ_COMMAND
 
 _LOGGER = logging.getLogger(__name__)
 
+# The camera answers Busy (Matter status 156) while its motor is still moving.
+BUSY_RETRIES = 6
+BUSY_RETRY_DELAY = 0.7
+# Largest movement collected from presses made while the camera is moving.
+MAX_QUEUED = {"panDelta": 180, "tiltDelta": 40, "zoomDelta": 81}
+
+
+class MatterBusyError(HomeAssistantError):
+    """The camera is still carrying out the previous command."""
+
 
 async def async_matter_request(hass: HomeAssistant, url: str, command: str, args: dict | None = None):
     """Execute one OHF Matter WebSocket API request; ignore server push messages."""
@@ -38,7 +48,9 @@ async def async_matter_request(hass: HomeAssistant, url: str, command: str, args
                         if not isinstance(payload, dict) or payload.get("message_id") != message_id:
                             continue
                         if "error_code" in payload:
-                            raise HomeAssistantError(
+                            details = str(payload.get("details", ""))
+                            busy = payload["error_code"] == "busy" or "(code 156)" in details
+                            raise (MatterBusyError if busy else HomeAssistantError)(
                                 f"Matter Server rejected {command}: "
                                 f"{payload.get('details', payload.get('error_code'))}"
                             )
@@ -101,33 +113,63 @@ class MatterCameraPTZ:
         self.cooldown = cooldown
         self._lock = asyncio.Lock()
         self._last_completed = -10_000.0
+        self._queued: dict[str, int] = {}
 
     async def async_move(self, direction: str, delta: int) -> None:
-        """Issue one relative movement; do not flood a camera that is still moving."""
+        """Issue one relative movement.
+
+        Presses made while the camera is moving are added up and sent as one
+        movement afterwards, so quick presses are neither lost nor an error.
+        """
         if direction not in DIRECTION_ARGUMENT:
             raise HomeAssistantError(f"Unsupported PTZ direction: {direction}")
         if isinstance(delta, bool) or not isinstance(delta, int) or not 1 <= delta <= 180:
             raise HomeAssistantError("PTZ movement must be an integer from 1 to 180")
 
+        field, sign = DIRECTION_ARGUMENT[direction]
+        limit = MAX_QUEUED[field]
+        total = self._queued.get(field, 0) + sign * delta
+        self._queued[field] = max(-limit, min(limit, total))
         if self._lock.locked():
-            raise HomeAssistantError("Camera PTZ is busy; retry after the previous move")
+            return
 
         async with self._lock:
-            remaining = self.cooldown - (monotonic() - self._last_completed)
-            if remaining > 0:
-                await asyncio.sleep(remaining)
-            field, sign = DIRECTION_ARGUMENT[direction]
-            await async_matter_request(
-                self.hass,
-                self.url,
-                "device_command",
-                {
-                    "node_id": self.node_id,
-                    "endpoint_id": self.endpoint_id,
-                    "cluster_id": PTZ_CLUSTER_ID,
-                    "command_name": PTZ_COMMAND,
-                    "payload": {field: sign * delta},
-                },
-            )
-            self._last_completed = monotonic()
-            _LOGGER.debug("PTZ movement sent to node %s, endpoint %s", self.node_id, self.endpoint_id)
+            try:
+                while self._queued:
+                    remaining = self.cooldown - (monotonic() - self._last_completed)
+                    if remaining > 0:
+                        await asyncio.sleep(remaining)
+                    # Taken only now, so presses made during the wait are included.
+                    field = next(iter(self._queued))
+                    amount = self._queued.pop(field)
+                    if amount:
+                        await self._async_send(field, amount)
+            finally:
+                self._queued.clear()
+
+    async def _async_send(self, field: str, amount: int) -> None:
+        """Send one movement and wait while the camera reports Busy."""
+        for attempt in range(BUSY_RETRIES + 1):
+            try:
+                await async_matter_request(
+                    self.hass,
+                    self.url,
+                    "device_command",
+                    {
+                        "node_id": self.node_id,
+                        "endpoint_id": self.endpoint_id,
+                        "cluster_id": PTZ_CLUSTER_ID,
+                        "command_name": PTZ_COMMAND,
+                        "payload": {field: amount},
+                    },
+                )
+            except MatterBusyError:
+                if attempt == BUSY_RETRIES:
+                    raise
+                await asyncio.sleep(BUSY_RETRY_DELAY)
+            else:
+                self._last_completed = monotonic()
+                _LOGGER.debug(
+                    "PTZ movement sent to node %s, endpoint %s", self.node_id, self.endpoint_id
+                )
+                return
