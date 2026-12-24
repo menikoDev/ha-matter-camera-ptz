@@ -156,7 +156,7 @@ class MatterCameraPTZCard extends HTMLElement {
     this._player=null;
     this.shadowRoot.innerHTML="<style>"+css+"</style>"+
       '<ha-card style="--ptz-size:'+size+'px;--ptz-gap:'+gap+'px">'+
-      '<div class="head"><strong class="title"></strong><div class="head-actions"><small>WebRTC</small><button class="video-reload" type="button" title="Ponów podgląd" aria-label="Ponów podgląd"><ha-icon icon="mdi:refresh"></ha-icon></button></div></div>'+
+      '<div class="head"><strong class="title"></strong><div class="head-actions"><small>WebRTC</small><button class="video-reload" type="button" title="Reload video" aria-label="Reload video"><ha-icon icon="mdi:refresh"></ha-icon></button></div></div>'+
       '<div class="video"><div class="error">Loading WebRTC video...</div></div>'+
       '<div class="controls" role="group" aria-label="Camera pan tilt zoom"></div>'+
       '<div class="status" role="status" aria-live="polite"></div></ha-card>';
@@ -230,18 +230,18 @@ class MatterCameraPTZCard extends HTMLElement {
   _restartNativeVideo() {
     if (!this.isConnected || !this._built) return;
     if (this._privacyMode === "off") {
-      this._pauseNativeVideo("Tryb prywatności — transmisja wyłączona");
+      this._pauseNativeVideo("Privacy mode: video is off");
       return;
     }
     this._cancelVideoRestart();
     this._token++;
     this._player = null;
-    this._videoPlaceholder("Nawiązywanie nowej sesji WebRTC...");
+    this._videoPlaceholder("Starting a new WebRTC session...");
     this._loadVideo(this._token);
   }
   _manualReloadVideo() {
     if (this._privacyMode === "off") {
-      this._status("Najpierw wyłącz tryb prywatności");
+      this._status("Turn off privacy mode first");
       return;
     }
     this._restartNativeVideo();
@@ -278,10 +278,10 @@ class MatterCameraPTZCard extends HTMLElement {
     const previous = this._privacyMode;
     this._privacyMode = state;
     if (state === "off") {
-      this._pauseNativeVideo("Tryb prywatności — podgląd wyłączony");
+      this._pauseNativeVideo("Privacy mode: video is off");
     } else if (previous === "off") {
       const delay = this._value("privacy_resume_delay_ms", 5000, 0, 30000);
-      this._pauseNativeVideo("Włączanie kamery — ponowne łączenie...");
+      this._pauseNativeVideo("Camera is waking up, reconnecting...");
       this._videoRestartTimer = setTimeout(() => {
         this._videoRestartTimer = null;
         if (this.isConnected && this._built && this._privacyMode === "on")
