@@ -52,6 +52,34 @@
           "name": "Movement amount"
         }
       }
+    },
+    "save_position": {
+      "name": "Save camera position",
+      "description": "Save where the camera looks now. An existing name is overwritten.",
+      "fields": {
+        "entity_id": {
+          "name": "Position list",
+          "description": "The Position entity of the camera."
+        },
+        "name": {
+          "name": "Name",
+          "description": "Name of the position, up to 32 bytes."
+        }
+      }
+    },
+    "remove_position": {
+      "name": "Remove camera position",
+      "description": "Delete a saved position from the camera.",
+      "fields": {
+        "entity_id": {
+          "name": "Position list",
+          "description": "The Position entity of the camera."
+        },
+        "name": {
+          "name": "Name",
+          "description": "Name of the position to delete."
+        }
+      }
     }
   }
 }
