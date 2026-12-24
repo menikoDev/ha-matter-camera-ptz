@@ -18,6 +18,9 @@ DEFAULT_COOLDOWN = 3.2
 
 PTZ_CLUSTER_ID = 1362
 PTZ_COMMAND = "mptzRelativeMove"
+MOVE_TO_PRESET_COMMAND = "mptzMoveToPreset"
+SAVE_PRESET_COMMAND = "mptzSavePreset"
+REMOVE_PRESET_COMMAND = "mptzRemovePreset"
 DIRECTIONS = ("left", "right", "up", "down", "zoom_in", "zoom_out")
 DIRECTION_ARGUMENT = {
     "left": ("panDelta", -1),

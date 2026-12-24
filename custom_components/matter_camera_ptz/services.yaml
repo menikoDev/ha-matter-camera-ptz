@@ -31,3 +31,33 @@ move:
           min: 1
           max: 180
           mode: box
+
+save_position:
+  fields:
+    entity_id:
+      required: true
+      selector:
+        entity:
+          filter:
+            - integration: matter_camera_ptz
+              domain: select
+    name:
+      required: true
+      example: Entrance
+      selector:
+        text:
+
+remove_position:
+  fields:
+    entity_id:
+      required: true
+      selector:
+        entity:
+          filter:
+            - integration: matter_camera_ptz
+              domain: select
+    name:
+      required: true
+      example: Entrance
+      selector:
+        text:

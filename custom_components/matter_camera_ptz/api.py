@@ -17,7 +17,14 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
-from .const import DIRECTION_ARGUMENT, PTZ_CLUSTER_ID, PTZ_COMMAND
+from .const import (
+    DIRECTION_ARGUMENT,
+    MOVE_TO_PRESET_COMMAND,
+    PTZ_CLUSTER_ID,
+    PTZ_COMMAND,
+    REMOVE_PRESET_COMMAND,
+    SAVE_PRESET_COMMAND,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -134,21 +141,57 @@ class MatterCameraPTZ:
             return
 
         async with self._lock:
-            try:
-                while self._queued:
-                    remaining = self.cooldown - (monotonic() - self._last_completed)
-                    if remaining > 0:
-                        await asyncio.sleep(remaining)
-                    # Taken only now, so presses made during the wait are included.
-                    field = next(iter(self._queued))
-                    amount = self._queued.pop(field)
-                    if amount:
-                        await self._async_send(field, amount)
-            finally:
-                self._queued.clear()
+            await self._async_drain()
 
-    async def _async_send(self, field: str, amount: int) -> None:
-        """Send one movement and wait while the camera reports Busy."""
+    async def async_move_to_preset(self, preset_id: int) -> None:
+        """Turn to a saved position; it replaces presses that still wait."""
+        self._queued.clear()
+        await self._async_exclusive(MOVE_TO_PRESET_COMMAND, {"presetId": preset_id})
+
+    async def async_save_preset(self, name: str, preset_id: int | None = None) -> None:
+        """Save where the camera looks now, as a new or an existing preset."""
+        payload: dict[str, int | str] = {"name": name}
+        if preset_id is not None:
+            payload["presetId"] = preset_id
+        await self._async_exclusive(SAVE_PRESET_COMMAND, payload)
+
+    async def async_remove_preset(self, preset_id: int) -> None:
+        """Delete a saved position."""
+        await self._async_exclusive(REMOVE_PRESET_COMMAND, {"presetId": preset_id})
+
+    async def _async_exclusive(self, command: str, payload: dict) -> None:
+        """Run a command after the current movement, then the presses made meanwhile."""
+        async with self._lock:
+            try:
+                await self._async_wait_cooldown()
+                await self._async_send(command, payload)
+            except BaseException:
+                self._queued.clear()
+                raise
+            await self._async_drain()
+
+    async def _async_wait_cooldown(self) -> None:
+        remaining = self.cooldown - (monotonic() - self._last_completed)
+        if remaining > 0:
+            await asyncio.sleep(remaining)
+
+    async def _async_drain(self) -> None:
+        """Send the collected presses. The lock must be held."""
+        try:
+            while self._queued:
+                await self._async_wait_cooldown()
+                if not self._queued:
+                    return  # A saved position was chosen during the wait.
+                # Taken only now, so presses made during the wait are included.
+                field = next(iter(self._queued))
+                amount = self._queued.pop(field)
+                if amount:
+                    await self._async_send(PTZ_COMMAND, {field: amount})
+        finally:
+            self._queued.clear()
+
+    async def _async_send(self, command: str, payload: dict) -> None:
+        """Send one PTZ command and wait while the camera reports Busy."""
         for attempt in range(BUSY_RETRIES + 1):
             try:
                 await async_matter_request(
@@ -159,8 +202,8 @@ class MatterCameraPTZ:
                         "node_id": self.node_id,
                         "endpoint_id": self.endpoint_id,
                         "cluster_id": PTZ_CLUSTER_ID,
-                        "command_name": PTZ_COMMAND,
-                        "payload": {field: amount},
+                        "command_name": command,
+                        "payload": payload,
                     },
                 )
             except MatterBusyError:
@@ -170,6 +213,6 @@ class MatterCameraPTZ:
             else:
                 self._last_completed = monotonic()
                 _LOGGER.debug(
-                    "PTZ movement sent to node %s, endpoint %s", self.node_id, self.endpoint_id
+                    "%s sent to node %s, endpoint %s", command, self.node_id, self.endpoint_id
                 )
                 return

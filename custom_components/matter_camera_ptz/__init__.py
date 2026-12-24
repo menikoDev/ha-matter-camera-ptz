@@ -14,6 +14,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import config_validation as cv, entity_registry as er
 
 from .api import MatterCameraPTZ
+from .positions import MatterPositionsCoordinator
 from .privacy import MatterPrivacyCoordinator
 from .const import (
     CONF_COOLDOWN,
@@ -25,13 +26,26 @@ from .const import (
     DOMAIN,
 )
 
-PLATFORMS = [Platform.BUTTON, Platform.CAMERA, Platform.BINARY_SENSOR, Platform.SWITCH]
+PLATFORMS = [
+    Platform.BUTTON,
+    Platform.CAMERA,
+    Platform.BINARY_SENSOR,
+    Platform.SELECT,
+    Platform.SWITCH,
+]
 
 MOVE_SCHEMA = vol.Schema(
     {
         vol.Required("entity_id"): cv.entity_id,
         vol.Required("direction"): vol.In(DIRECTIONS),
         vol.Required("delta"): vol.All(vol.Coerce(int), vol.Range(min=1, max=180)),
+    }
+)
+
+POSITION_SCHEMA = vol.Schema(
+    {
+        vol.Required("entity_id"): cv.entity_id,
+        vol.Required("name"): cv.string,
     }
 )
 
@@ -47,14 +61,32 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
         )]
     )
 
-    async def handle_move(call: ServiceCall) -> None:
+    def entry_id_of(call: ServiceCall) -> str:
         entity = er.async_get(hass).async_get(call.data["entity_id"])
         if entity is None or entity.config_entry_id not in hass.data[DOMAIN]:
-            raise HomeAssistantError("Select a PTZ button entity from Matter Camera PTZ")
-        ptz = hass.data[DOMAIN][entity.config_entry_id]
+            raise HomeAssistantError("Select an entity from Matter Camera PTZ")
+        return entity.config_entry_id
+
+    def positions_of(call: ServiceCall) -> MatterPositionsCoordinator:
+        return hass.data[f"{DOMAIN}_positions"][entry_id_of(call)]
+
+    async def handle_save_position(call: ServiceCall) -> None:
+        await positions_of(call).async_save(call.data["name"])
+
+    async def handle_remove_position(call: ServiceCall) -> None:
+        await positions_of(call).async_remove(call.data["name"])
+
+    async def handle_move(call: ServiceCall) -> None:
+        ptz = hass.data[DOMAIN][entry_id_of(call)]
         await ptz.async_move(call.data["direction"], call.data["delta"])
 
     hass.services.async_register(DOMAIN, "move", handle_move, schema=MOVE_SCHEMA)
+    hass.services.async_register(
+        DOMAIN, "save_position", handle_save_position, schema=POSITION_SCHEMA
+    )
+    hass.services.async_register(
+        DOMAIN, "remove_position", handle_remove_position, schema=POSITION_SCHEMA
+    )
     return True
 
 
@@ -75,6 +107,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     await coordinator.async_refresh()
     hass.data.setdefault(f"{DOMAIN}_privacy", {})[entry.entry_id] = coordinator
 
+    positions = MatterPositionsCoordinator(hass, entry, ptz)
+    await positions.async_refresh()
+    hass.data.setdefault(f"{DOMAIN}_positions", {})[entry.entry_id] = positions
+
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(async_update_options))
     return True
@@ -90,5 +126,6 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     if await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
         hass.data[DOMAIN].pop(entry.entry_id, None)
         hass.data.get(f"{DOMAIN}_privacy", {}).pop(entry.entry_id, None)
+        hass.data.get(f"{DOMAIN}_positions", {}).pop(entry.entry_id, None)
         return True
     return False
