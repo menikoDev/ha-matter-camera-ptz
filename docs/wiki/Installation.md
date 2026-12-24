@@ -29,7 +29,7 @@ Before upgrading, back up HA configuration and `custom_components/matter_camera_
 docker exec homeassistant python3 -c 'import json; print(json.load(open("/config/custom_components/matter_camera_ptz/manifest.json"))["version"])'
 ```
 
-Expected: `0.3.1.3`. Existing Matter fabric, Node ID and commissioning data must be kept; **do not delete Matter Server data or re-pair the camera**.
+Expected: `0.3.1.4`. Existing Matter fabric, Node ID and commissioning data must be kept; **do not delete Matter Server data or re-pair the camera**.
 
 After upgrade, update the dashboard JavaScript resource to `/matter_camera_ptz/matter-camera-ptz-card.js?v=0.3.1` and refresh the browser. Keep just **one** instance of the resource.
 
