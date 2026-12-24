@@ -90,6 +90,30 @@ class PTZQueueTests(unittest.IsolatedAsyncioTestCase):
         await self.ptz.async_move("left", 30)
         self.assertEqual(self.sent, [{"panDelta": -30}])
 
+    async def test_saved_position_replaces_waiting_presses(self):
+        self.ptz.cooldown = 0.05
+        await self.ptz.async_move("right", 30)
+        waiting = asyncio.create_task(self.ptz.async_move("right", 30))
+        await asyncio.sleep(0.01)
+        await self.ptz.async_move_to_preset(3)
+        await waiting
+        self.assertEqual(self.sent, [{"panDelta": 30}, {"presetId": 3}])
+
+    async def test_presses_after_a_saved_position_are_kept(self):
+        self.ptz.cooldown = 0.05
+        turn = asyncio.create_task(self.ptz.async_move_to_preset(3))
+        await asyncio.sleep(0.02)
+        await self.ptz.async_move("up", 12)
+        await turn
+        self.assertEqual(self.sent, [{"presetId": 3}, {"tiltDelta": 12}])
+
+    async def test_failed_position_does_not_block(self):
+        self.answers = [HAError("offline")]
+        with self.assertRaises(HAError):
+            await self.ptz.async_move_to_preset(3)
+        await self.ptz.async_move("left", 30)
+        self.assertEqual(self.sent, [{"panDelta": -30}])
+
     async def test_other_errors_are_not_retried(self):
         self.answers = [HAError("offline")]
         with self.assertRaises(HAError):
