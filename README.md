@@ -14,6 +14,9 @@
 - Quick presses of the pan, tilt and zoom buttons are added up and sent as one
   movement. If the camera answers Busy, the command is sent again instead of
   showing an error.
+- Saved positions: the `Position` list turns the camera to a position stored in
+  it, and the actions `matter_camera_ptz.save_position` and
+  `matter_camera_ptz.remove_position` add, overwrite and delete them.
 - The links in the integration point to this repository.
 
 "Tested" below refers to tests by the original author, not to tests of this fork.
